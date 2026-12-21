@@ -275,8 +275,7 @@ export abstract class PlaybackManager {
     }
 
     /**
-     * The new stream could not be loaded, so the current one keeps playing.
-     * Does nothing if we were not changing streams.
+     * Keep playing the current stream when the new one can't be loaded.
      * @param previousStatus - status to go back to
      */
     private static cancelStreamChange(previousStatus: AppStatus): void {
