@@ -56,7 +56,7 @@ export function getCurrentPositionTicks(state: PlaybackState): number {
         positionTicks += state.startPositionTicks || 0;
     }
 
-    // The server only accepts whole ticks, and rejects the request otherwise.
+    // The server rejects positions that aren't whole ticks
     return Math.round(positionTicks);
 }
 

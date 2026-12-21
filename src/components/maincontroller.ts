@@ -549,7 +549,6 @@ export async function changeStream(
         audioStreamIndex: params.AudioStreamIndex ?? state.audioStreamIndex,
         liveStreamId: state.liveStreamId,
         mediaSourceId: state.mediaSourceId,
-        // Seek requests can ask for a fraction of a tick
         startPositionTicks: Math.round(ticks),
         subtitleStreamIndex:
             params.SubtitleStreamIndex ?? state.subtitleStreamIndex
