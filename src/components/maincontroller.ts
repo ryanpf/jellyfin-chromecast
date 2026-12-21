@@ -21,6 +21,7 @@ import {
     reportPlaybackProgress,
     reportPlaybackStopped,
     play,
+    showPlayer,
     detectBitrate
 } from './jellyfinActions';
 import { getDeviceProfile } from './deviceprofileBuilder';
@@ -222,7 +223,17 @@ window.playerManager.addEventListener(
 
 window.playerManager.addEventListener(
     cast.framework.events.EventType.ABORT,
-    defaultOnStop
+    (): void => {
+        // Changing streams aborts the old one while the new one loads
+        if (
+            PlaybackManager.playbackState.isChangingStream ||
+            !PlaybackManager.isIdle()
+        ) {
+            return;
+        }
+
+        defaultOnStop();
+    }
 );
 
 window.playerManager.addEventListener(
@@ -248,6 +259,8 @@ window.playerManager.addEventListener(
 window.playerManager.addEventListener(
     cast.framework.events.EventType.PLAYING,
     (): void => {
+        showPlayer(PlaybackManager.playbackState);
+
         reportPlaybackStart(
             PlaybackManager.playbackState,
             getReportingParams(PlaybackManager.playbackState)
