@@ -196,6 +196,18 @@ export function load(
 }
 
 /**
+ * Show the player instead of any idle or details screen.
+ * @param state - playback state.
+ */
+export function showPlayer(state: PlaybackState): void {
+    DocumentManager.setAppStatus(
+        state.mediaType == 'Audio'
+            ? AppStatus.Audio
+            : AppStatus.PlayingWithControls
+    );
+}
+
+/**
  * Tell the media manager to play and switch back into the correct view for Audio at least
  * It's really weird and I don't get the 20ms delay.
  *
@@ -213,11 +225,7 @@ export function play(state: PlaybackState): void {
         setTimeout(() => {
             window.playerManager.play();
 
-            if (state.mediaType == 'Audio') {
-                DocumentManager.setAppStatus(AppStatus.Audio);
-            } else {
-                DocumentManager.setAppStatus(AppStatus.PlayingWithControls);
-            }
+            showPlayer(state);
         }, 20);
     }
 }

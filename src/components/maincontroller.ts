@@ -21,6 +21,7 @@ import {
     reportPlaybackProgress,
     reportPlaybackStopped,
     play,
+    showPlayer,
     detectBitrate
 } from './jellyfinActions';
 import { getDeviceProfile } from './deviceprofileBuilder';
@@ -209,12 +210,24 @@ window.playerManager.addEventListener(
             return;
         }
 
+        const stoppedPlaySessionId = playbackState.playSessionId;
+
         await reportPlaybackStopped(playbackState, {
             ...getReportingParams(playbackState),
             PositionTicks:
-                (mediaFinishedEvent.currentMediaTime ??
-                    getCurrentPositionTicks(playbackState)) * TicksPerSecond
+                mediaFinishedEvent.currentMediaTime == null
+                    ? getCurrentPositionTicks(playbackState)
+                    : Math.round(
+                          mediaFinishedEvent.currentMediaTime * TicksPerSecond
+                      )
         });
+
+        // A play request stops the current media before loading the new one.
+        // If that load started while the stop was being reported, the new
+        // item owns the view, and onStop would put the idle screen over it.
+        if (playbackState.playSessionId !== stoppedPlaySessionId) {
+            return;
+        }
 
         defaultOnStop();
     }
@@ -222,7 +235,18 @@ window.playerManager.addEventListener(
 
 window.playerManager.addEventListener(
     cast.framework.events.EventType.ABORT,
-    defaultOnStop
+    (): void => {
+        // Replacing the stream, e.g. to switch audio tracks, also aborts the
+        // old one. Only show the idle screen if nothing is playing any more.
+        if (
+            PlaybackManager.playbackState.isChangingStream ||
+            !PlaybackManager.isIdle()
+        ) {
+            return;
+        }
+
+        defaultOnStop();
+    }
 );
 
 window.playerManager.addEventListener(
@@ -248,6 +272,10 @@ window.playerManager.addEventListener(
 window.playerManager.addEventListener(
     cast.framework.events.EventType.PLAYING,
     (): void => {
+        // Events from the previous stream can arrive while this one loads and
+        // bring up the idle screen, which would then stay on top of the video.
+        showPlayer(PlaybackManager.playbackState);
+
         reportPlaybackStart(
             PlaybackManager.playbackState,
             getReportingParams(PlaybackManager.playbackState)
@@ -524,7 +552,8 @@ export async function changeStream(
         audioStreamIndex: params.AudioStreamIndex ?? state.audioStreamIndex,
         liveStreamId: state.liveStreamId,
         mediaSourceId: state.mediaSourceId,
-        startPositionTicks: ticks,
+        // Seek requests can ask for a fraction of a tick
+        startPositionTicks: Math.round(ticks),
         subtitleStreamIndex:
             params.SubtitleStreamIndex ?? state.subtitleStreamIndex
     });

@@ -56,7 +56,8 @@ export function getCurrentPositionTicks(state: PlaybackState): number {
         positionTicks += state.startPositionTicks || 0;
     }
 
-    return positionTicks;
+    // The server only accepts whole ticks, and rejects the request otherwise.
+    return Math.round(positionTicks);
 }
 
 /**
@@ -82,7 +83,7 @@ export function getReportingParams(state: PlaybackState): PlaybackProgressInfo {
         MediaSourceId: state.mediaSourceId,
         PlayMethod: state.playMethod,
         PlaySessionId: state.playSessionId,
-        PositionTicks: Math.round(getCurrentPositionTicks(state)),
+        PositionTicks: getCurrentPositionTicks(state),
         RepeatMode: window.repeatMode,
         SubtitleStreamIndex: state.subtitleStreamIndex,
         VolumeLevel: Math.round((window.volume?.level ?? 0) * 100)
