@@ -236,8 +236,7 @@ window.playerManager.addEventListener(
 window.playerManager.addEventListener(
     cast.framework.events.EventType.ABORT,
     (): void => {
-        // Replacing the stream, e.g. to switch audio tracks, also aborts the
-        // old one. Only show the idle screen if nothing is playing any more.
+        // Changing streams aborts the old one while the new one loads
         if (
             PlaybackManager.playbackState.isChangingStream ||
             !PlaybackManager.isIdle()
@@ -272,8 +271,6 @@ window.playerManager.addEventListener(
 window.playerManager.addEventListener(
     cast.framework.events.EventType.PLAYING,
     (): void => {
-        // Events from the previous stream can arrive while this one loads and
-        // bring up the idle screen, which would then stay on top of the video.
         showPlayer(PlaybackManager.playbackState);
 
         reportPlaybackStart(
