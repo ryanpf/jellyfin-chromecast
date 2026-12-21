@@ -212,8 +212,11 @@ window.playerManager.addEventListener(
         await reportPlaybackStopped(playbackState, {
             ...getReportingParams(playbackState),
             PositionTicks:
-                (mediaFinishedEvent.currentMediaTime ??
-                    getCurrentPositionTicks(playbackState)) * TicksPerSecond
+                mediaFinishedEvent.currentMediaTime == null
+                    ? getCurrentPositionTicks(playbackState)
+                    : Math.round(
+                          mediaFinishedEvent.currentMediaTime * TicksPerSecond
+                      )
         });
 
         defaultOnStop();
@@ -524,7 +527,7 @@ export async function changeStream(
         audioStreamIndex: params.AudioStreamIndex ?? state.audioStreamIndex,
         liveStreamId: state.liveStreamId,
         mediaSourceId: state.mediaSourceId,
-        startPositionTicks: ticks,
+        startPositionTicks: Math.round(ticks),
         subtitleStreamIndex:
             params.SubtitleStreamIndex ?? state.subtitleStreamIndex
     });
