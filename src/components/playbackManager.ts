@@ -203,6 +203,8 @@ export abstract class PlaybackManager {
         item: BaseItemDto,
         options: PlayRequest
     ): Promise<void> {
+        const previousStatus = DocumentManager.getAppStatus();
+
         DocumentManager.setAppStatus(AppStatus.Loading);
 
         const maxBitrate = await getMaxBitrate();
@@ -221,10 +223,14 @@ export abstract class PlaybackManager {
                 options.liveStreamId
             );
         } catch {
-            broadcastConnectionErrorMessage();
+            this.cancelStreamChange(previousStatus);
+
+            return broadcastConnectionErrorMessage();
         }
 
         if (playbackInfo.ErrorCode) {
+            this.cancelStreamChange(previousStatus);
+
             return showPlaybackInfoErrorMessage(playbackInfo.ErrorCode);
         }
 
@@ -233,6 +239,8 @@ export abstract class PlaybackManager {
         );
 
         if (!mediaSource) {
+            this.cancelStreamChange(previousStatus);
+
             return showPlaybackInfoErrorMessage('NoCompatibleStream');
         }
 
@@ -264,6 +272,20 @@ export abstract class PlaybackManager {
                 options
             );
         }
+    }
+
+    /**
+     * The new stream could not be loaded, so the current one keeps playing.
+     * Does nothing if we were not changing streams.
+     * @param previousStatus - status to go back to
+     */
+    private static cancelStreamChange(previousStatus: AppStatus): void {
+        if (!this.playbackState.isChangingStream) {
+            return;
+        }
+
+        this.playbackState.isChangingStream = false;
+        DocumentManager.setAppStatus(previousStatus);
     }
 
     private static playMediaSource(
